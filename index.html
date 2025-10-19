@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Putra Audio Whitelist</title>
+  <style>
+    :root{--bg:#0b1220;--card:#071025;--accent:#4f9fff;--muted:#9fb7cf}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:linear-gradient(180deg,#031026 0%, #071a2b 100%);color:#e6eef8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .wrap{width:100%;max-width:820px}
+    .card{background:rgba(10,20,30,0.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.03);padding:28px;border-radius:12px;box-shadow:0 10px 30px rgba(2,8,18,0.6)}
+    h1{margin:0 0 6px;font-size:22px}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+    label{display:block;margin-top:8px;font-size:13px;color:var(--muted)}
+    input,button,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:inherit;font-size:15px}
+    textarea{min-height:120px;resize:vertical}
+    .row{display:flex;gap:10px;margin-top:12px}
+    .btn{background:var(--accent);border:none;color:white;cursor:pointer;padding:12px 14px;border-radius:8px;font-weight:600}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    .msg{margin-top:10px;font-size:14px}
+    .success{color:#7be29b}
+    .err{color:#ff8b94}
+    .meta{margin-top:18px;padding:12px;background:rgba(255,255,255,0.02);border-radius:8px;font-size:13px;color:var(--muted)}
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+    @media(min-width:720px){ .row {flex-direction:row} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Putra Audio Whitelist</h1>
+      <p class="lead">Masukkan username Roblox kamu untuk mendapatkan akses ke audio di game yang memakai whitelist ini. Sistem ini bersifat <strong>terbuka</strong> — siapa pun bisa mendaftar.</p>
+
+      <label for="username">Username Roblox</label>
+      <input id="username" placeholder="contoh: Putra123" autocomplete="off" />
+
+      <div class="row">
+        <button id="register" class="btn">Daftar Akses</button>
+        <button id="view" class="btn ghost">Lihat Daftar (Publik)</button>
+      </div>
+
+      <div id="msg" class="msg" aria-live="polite"></div>
+
+      <div class="meta">
+        <strong>Endpoint API</strong>
+        <div style="margin-top:8px">
+          <code>GET /api/whitelist</code> — ambil daftar userId<br/>
+          <code>POST /api/whitelist</code> — body JSON: <code>{ "username": "..." }</code>
+        </div>
+      </div>
+
+      <footer>
+        Tip: setelah mendaftar, jalankan game (yang sudah terpasang script whitelist) lalu login dengan username yang didaftarkan.
+      </footer>
+    </div>
+  </div>
+
+<script>
+const base = window.location.origin;
+const msgEl = document.getElementById('msg');
+
+async function postRegister(username){
+  try{
+    const res = await fetch(base + '/api/whitelist', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ username })
+    });
+    const j = await res.json();
+    if(j.ok){
+      msgEl.innerHTML = '<span class="success">Berhasil! UserId: ' + j.userid + '</span>';
+    } else {
+      msgEl.innerHTML = '<span class="err">Gagal: ' + (j.error || 'Unknown') + '</span>';
+    }
+  } catch(e){
+    console.error(e);
+    msgEl.innerHTML = '<span class="err">Kesalahan jaringan atau server</span>';
+  }
+}
+
+document.getElementById('register').addEventListener('click', () => {
+  const u = document.getElementById('username').value.trim();
+  if(!u){ msgEl.innerHTML = '<span class="err">Silakan masukkan username.</span>'; return; }
+  msgEl.textContent = 'Memproses...';
+  postRegister(u);
+});
+
+document.getElementById('view').addEventListener('click', async () => {
+  msgEl.textContent = 'Mengambil daftar...';
+  try{
+    const r = await fetch(base + '/api/whitelist');
+    const j = await r.json();
+    msgEl.innerHTML = '<div style="max-height:200px;overflow:auto;background:rgba(255,255,255,0.02);padding:10px;border-radius:8px"><pre style="white-space:pre-wrap">'+ JSON.stringify(j, null, 2) +'</pre></div>';
+  } catch(e){
+    console.error(e);
+    msgEl.innerHTML = '<span class="err">Gagal ambil daftar.</span>';
+  }
+});
+</script>
+</body>
+</html>
